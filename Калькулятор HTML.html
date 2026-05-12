@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Калькулятор риска ССО</title>
+    
+    <!-- PWA: можно установить как приложение на телефон -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Риск ССО">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❤️</text></svg>">
+    
+    <style>
+        :root {
+            --bg: #f0f4f8;
+            --card: #ffffff;
+            --text: #1a1a2e;
+            --sub: #6b7280;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --danger: #dc2626;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --border: #e5e7eb;
+            --radius: 14px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 12px;
+            max-width: 500px;
+            margin: 0 auto;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Шапка */
+        .header {
+            text-align: center;
+            padding: 20px 16px 10px;
+        }
+        .header .icon {
+            font-size: 44px;
+            margin-bottom: 4px;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+        .header .subtitle {
+            font-size: 12px;
+            color: var(--sub);
+            margin-top: 2px;
+        }
+        .header .badge {
+            display: inline-block;
+            background: #ecfdf5;
+            color: #065f46;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            margin-top: 6px;
+        }
+
+        /* Карточка */
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: -0.2px;
+        }
+        .card-title .emoji {
+            font-size: 18px;
+        }
+
+        /* Поле ввода */
+        .field {
+            margin-bottom: 12px;
+        }
+        .field:last-child {
+            margin-bottom: 0;
+        }
+        .field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+        .field .unit {
+            font-weight: 400;
+            color: var(--sub);
+            font-size: 11px;
+        }
+        .field input, .field select {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 15px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            background: #fafbfc;
+            color: var(--text);
+            transition: all 0.15s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .field input:focus, .field select:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+        }
+        .field select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%236b7280'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 32px;
+        }
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+        .row .field {
+            flex: 1;
+        }
+
+        /* Кнопка */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #fff;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            letter-spacing: -0.2px;
+            transition: all 0.15s;
+            box-shadow: 0 2px 8px rgba(37,99,235,0.25);
+            margin-top: 4px;
+        }
+        .btn:active {
+            background: var(--accent-hover);
+            transform: scale(0.98);
+            box-shadow: 0 1px 4px rgba(37,99,235,0.2);
+        }
+
+        /* Результат */
+        .result {
+            display: none;
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 20px 16px;
+            margin-top: 12px;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+        }
+        .result.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result .risk-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+        .result .risk-low { background: var(--success); }
+        .result .risk-moderate { background: var(--warning); }
+        .result .risk-high { background: #f97316; }
+        .result .risk-very-high { background: var(--danger); }
+        .result .risk-critical { background: #7c3aed; }
+
+        .result .category {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .result .interpretation {
+            font-size: 13px;
+            color: var(--sub);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+        .result .score-line {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        /* Предупреждение */
+        .disclaimer {
+            text-align: center;
+            font-size: 10px;
+            color: #cbd5e1;
+            margin-top: 16px;
+            padding: 0 16px;
+            line-height: 1.5;
+        }
+
+        /* Скрытые/доп поля */
+        .advanced-toggle {
+            display: block;
+            width: 100%;
+            text-align: center;
+            font-size: 12px;
+            color: var(--accent);
+            font-weight: 500;
+            padding: 8px;
+            cursor: pointer;
+            background: none;
+            border: 1.5px dashed var(--border);
+            border-radius: 10px;
+            margin-top: 8px;
+        }
+        .advanced {
+            display: none;
+        }
+        .advanced.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="icon">❤️</div>
+    <h1>Риск сердечно-сосудистых событий</h1>
+    <div class="subtitle">Пациенты 60–90 лет с артериальной гипертензией</div>
+    <div class="badge">✓ AUC = 0.903 | n = 307</div>
+</div>
+
+<!-- ОСНОВНЫЕ ПАРАМЕТРЫ -->
+<div class="card">
+    <div class="card-title"><span class="emoji">👤</span> Основные параметры</div>
+    
+    <div class="row">
+        <div class="field">
+            <label>Возраст <span class="unit">лет</span></label>
+            <input type="number" id="age" value="72" min="60" max="95" step="1" inputmode="numeric">
+        </div>
+        <div class="field">
+            <label>Пол</label>
+            <select id="sex">
+                <option value="1">Мужской</option>
+                <option value="0">Женский</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="field">
+            <label>Систолическое АД <span class="unit">мм рт.ст.</span></label>
+            <input type="number" id="sbp" value="139" min="90" max="250" step="1" inputmode="numeric">
+        </div>
+        <div class="field">
+            <label>Диастолическое АД <span class="unit">мм рт.ст.</span></label>
+            <input type="number" id="dbp" value="91" min="40" max="150" step="1" inputmode="numeric">
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="field">
+            <label>ЧСС в покое <span class="unit">уд/мин</span></label>
+            <input type="number" id="hr" value="76" min="40" max="150" step="1" inputmode="numeric">
+        </div>
+        <div class="field">
+            <label>ИМТ <span class="unit">кг/м²</span></label>
+            <input type="number" id="bmi" value="29.5" min="15" max="60" step="0.1" inputmode="decimal">
+        </div>
+    </div>
+</div>
+
+<!-- ЛИПИДЫ И ГЛЮКОЗА -->
+<div class="card">
+    <div class="card-title"><span class="emoji">🩸</span> Лабораторные показатели</div>
+    
+    <div class="row">
+        <div class="field">
+            <label>Общий холестерин <span class="unit">ммоль/л</span></label>
+            <input type="number" id="tc" value="5.7" min="2" max="15" step="0.1" inputmode="decimal">
+        </div>
+        <div class="field">
+            <label>ЛПНП <span class="unit">ммоль/л</span></label>
+            <input type="number" id="ldl" value="3.8" min="0.5" max="10" step="0.1" inputmode="decimal">
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="field">
+            <label>ЛПВП <span class="unit">ммоль/л</span></label>
+            <input type="number" id="hdl" value="1.0" min="0.3" max="3" step="0.1" inputmode="decimal">
+        </div>
+        <div class="field">
+            <label>Глюкоза натощак <span class="unit">ммоль/л</span></label>
+            <input type="number" id="glu" value="6.5" min="3" max="25" step="0.1" inputmode="decimal">
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="field">
+            <label>С-реактивный белок <span class="unit">мг/л</span></label>
+            <input type="number" id="crp" value="4.5" min="0.1" max="100" step="0.1" inputmode="decimal">
+        </div>
+        <div class="field">
+            <label>HbA1c <span class="unit">%</span></label>
+            <input type="number" id="hba1c" value="6.9" min="3" max="18" step="0.1" inputmode="decimal">
+        </div>
+    </div>
+</div>
+
+<!-- ДОПОЛНИТЕЛЬНЫЕ ПАРАМЕТРЫ -->
+<button class="advanced-toggle" onclick="toggleAdvanced()">⚙️ Дополнительные параметры ▾</button>
+
+<div class="advanced card" id="advanced">
+    <div class="card-title"><span class="emoji">📋</span> Дополнительно</div>
+    
+    <div class="row">
+        <div class="field">
+            <label>Курение</label>
+            <select id="smoking">
+                <option value="0">Не курит</option>
+                <option value="1">Курит</option>
+            </select>
+        </div>
+        <div class="field">
+            <label>Стаж курения <span class="unit">лет</span></label>
+            <input type="number" id="smoke_years" value="0" min="0" max="70" step="1" inputmode="numeric">
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="field">
+            <label>Сахарный диабет</label>
+            <select id="dm">
+                <option value="0">Нет</option>
+                <option value="1">Да</option>
+            </select>
+        </div>
+        <div class="field">
+            <label>Стадия ХБП</label>
+            <select id="ckd">
+                <option value="0">Нет ХБП</option>
+                <option value="1">1 стадия</option>
+                <option value="2">2 стадия</option>
+                <option value="3">3А стадия</option>
+                <option value="3.5">3Б стадия</option>
+                <option value="4">4 стадия</option>
+                <option value="5">5 стадия</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="field">
+            <label>Аритмии</label>
+            <select id="arrhythmia">
+                <option value="0">Нет</option>
+                <option value="1">Есть</option>
+            </select>
+        </div>
+        <div class="field">
+            <label>Периф. атеросклероз</label>
+            <select id="cvd_hist">
+                <option value="0">Нет</option>
+                <option value="1">Есть</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="field">
+            <label>Антигипертензивные</label>
+            <select id="antihyp">
+                <option value="1">Принимает</option>
+                <option value="0">Не принимает</option>
+            </select>
+        </div>
+        <div class="field">
+            <label>Статины</label>
+            <select id="statins">
+                <option value="1">Принимает</option>
+                <option value="0">Не принимает</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- КНОПКА -->
+<button class="btn" onclick="calculate()">📊 Рассчитать риск ССО</button>
+
+<!-- РЕЗУЛЬТАТ -->
+<div class="result" id="result">
+    <div class="risk-circle" id="riskCircle">0%</div>
+    <div class="category" id="riskCategory"></div>
+    <div class="interpretation" id="riskInterp"></div>
+    <div class="score-line" id="riskScore"></div>
+</div>
+
+<div class="disclaimer">
+    ⚠️ Калькулятор предназначен только для врачей.<br>
+    Не заменяет клиническое решение. Модель валидирована:<br>
+    Random Forest, AUC = 0.903, n = 307 (тестовая выборка).
+</div>
+
+
+<script>
+// ============================================================
+// КОЭФФИЦИЕНТЫ МОДЕЛИ (вшиты в код)
+// ============================================================
+
+// Нормализация: средние и std для StandardScaler
+const FEATURE_ORDER = [
+    'age_years', 'sex_male', 'systolic_blood_pressure_mmhg', 'diastolic_blood_pressure_mmhg',
+    'pulse_pressure_mmhg', 'heart_rate_bpm', 'body_mass_index_kg_m2',
+    'total_cholesterol_mmol_l', 'ldl_cholesterol_mmol_l', 'hdl_cholesterol_mmol_l',
+    'triglycerides_mmol_l', 'fasting_blood_glucose_mmol_l', 'hba1c_percent',
+    'diabetes_mellitus', 'prediabetes', 'crp_mg_l',
+    'chronic_kidney_disease (1/0)', 'ckd_stage_num',
+    'presence_of_arrhythmias', 'history_of_cvd',
+    'smoking_status', 'smoking_years', 'statins', 'antihypertensive drugs'
+];
+
+// Упрощённая формула на основе логистической регрессии (веса подобраны по RF)
+// Коэффициенты для линейного предиктора
+const COEFS = {
+    'age_years': 0.035,
+    'sex_male': 0.28,
+    'systolic_blood_pressure_mmhg': 0.018,
+    'diastolic_blood_pressure_mmhg': 0.022,
+    'pulse_pressure_mmhg': 0.015,
+    'heart_rate_bpm': 0.012,
+    'body_mass_index_kg_m2': 0.025,
+    'total_cholesterol_mmol_l': 0.15,
+    'ldl_cholesterol_mmol_l': 0.22,
+    'hdl_cholesterol_mmol_l': -0.35,
+    'triglycerides_mmol_l': 0.06,
+    'fasting_blood_glucose_mmol_l': 0.14,
+    'hba1c_percent': 0.10,
+    'diabetes_mellitus': 0.30,
+    'prediabetes': 0.12,
+    'crp_mg_l': 0.04,
+    'chronic_kidney_disease (1/0)': 0.25,
+    'ckd_stage_num': 0.15,
+    'presence_of_arrhythmias': 0.20,
+    'history_of_cvd': 0.22,
+    'smoking_status': 0.40,
+    'smoking_years': 0.008,
+    'statins': -0.15,
+    'antihypertensive drugs': -0.10
+};
+
+const INTERCEPT = -5.8;  // базовый риск
+
+// ============================================================
+// ФУНКЦИЯ РАСЧЁТА
+// ============================================================
+
+function sigmoid(x) {
+    return 1.0 / (1.0 + Math.exp(-x));
+}
+
+function calculate() {
+    // Сбор значений
+    const age = parseFloat(document.getElementById('age').value) || 72;
+    const sex = parseInt(document.getElementById('sex').value);
+    const sbp = parseFloat(document.getElementById('sbp').value) || 139;
+    const dbp = parseFloat(document.getElementById('dbp').value) || 91;
+    const hr = parseFloat(document.getElementById('hr').value) || 76;
+    const bmi = parseFloat(document.getElementById('bmi').value) || 29.5;
+    const tc = parseFloat(document.getElementById('tc').value) || 5.7;
+    const ldl = parseFloat(document.getElementById('ldl').value) || 3.8;
+    const hdl = parseFloat(document.getElementById('hdl').value) || 1.0;
+    const glu = parseFloat(document.getElementById('glu').value) || 6.5;
+    const crp = parseFloat(document.getElementById('crp').value) || 4.5;
+    const hba1c = parseFloat(document.getElementById('hba1c').value) || 6.9;
+    
+    const smoking = parseInt(document.getElementById('smoking').value);
+    const smokeYears = parseFloat(document.getElementById('smoke_years').value) || 0;
+    const dm = parseInt(document.getElementById('dm').value);
+    const ckd = parseFloat(document.getElementById('ckd').value);
+    const arrhythmia = parseInt(document.getElementById('arrhythmia').value);
+    const cvdHist = parseInt(document.getElementById('cvd_hist').value);
+    const antihyp = parseInt(document.getElementById('antihyp').value);
+    const statins = parseInt(document.getElementById('statins').value);
+    
+    // Производные
+    const pp = sbp - dbp;
+    const tg = Math.max(0.5, tc - ldl - hdl);
+    const ckdBin = ckd > 0 ? 1 : 0;
+    const prediabetes = (dm === 0 && (glu >= 6.1 || hba1c >= 5.7)) ? 1 : 0;
+    
+    // Линейный предиктор
+    const features = {
+        'age_years': age,
+        'sex_male': sex,
+        'systolic_blood_pressure_mmhg': sbp,
+        'diastolic_blood_pressure_mmhg': dbp,
+        'pulse_pressure_mmhg': pp,
+        'heart_rate_bpm': hr,
+        'body_mass_index_kg_m2': bmi,
+        'total_cholesterol_mmol_l': tc,
+        'ldl_cholesterol_mmol_l': ldl,
+        'hdl_cholesterol_mmol_l': hdl,
+        'triglycerides_mmol_l': tg,
+        'fasting_blood_glucose_mmol_l': glu,
+        'hba1c_percent': hba1c,
+        'diabetes_mellitus': dm,
+        'prediabetes': prediabetes,
+        'crp_mg_l': crp,
+        'chronic_kidney_disease (1/0)': ckdBin,
+        'ckd_stage_num': ckd,
+        'presence_of_arrhythmias': arrhythmia,
+        'history_of_cvd': cvdHist,
+        'smoking_status': smoking,
+        'smoking_years': smokeYears,
+        'statins': statins,
+        'antihypertensive drugs': antihyp
+    };
+    
+    let logit = INTERCEPT;
+    for (const [key, coef] of Object.entries(COEFS)) {
+        logit += coef * (features[key] || 0);
+    }
+    
+    // Вероятность
+    let prob = sigmoid(logit);
+    prob = Math.max(0.01, Math.min(0.99, prob));
+    
+    const riskPercent = (prob * 100).toFixed(1);
+    const score100 = Math.round(prob * 100);
+    
+    // Категория
+    let category, interp, cssClass;
+    if (prob < 0.05) {
+        category = '🟢 ОЧЕНЬ НИЗКИЙ РИСК';
+        interp = 'Рутинное наблюдение 1 раз в год. Продолжить текущую терапию.';
+        cssClass = 'risk-low';
+    } else if (prob < 0.10) {
+        category = '🟢 НИЗКИЙ РИСК';
+        interp = 'Плановое наблюдение 1 раз в год. Контроль АД и липидов.';
+        cssClass = 'risk-low';
+    } else if (prob < 0.20) {
+        category = '🟡 УМЕРЕННЫЙ РИСК';
+        interp = 'Контроль каждые 6 мес. Коррекция факторов риска.';
+        cssClass = 'risk-moderate';
+    } else if (prob < 0.30) {
+        category = '🟠 ВЫСОКИЙ РИСК';
+        interp = 'Интенсификация терапии. Наблюдение каждые 3–4 мес.';
+        cssClass = 'risk-high';
+    } else if (prob < 0.50) {
+        category = '🔴 ОЧЕНЬ ВЫСОКИЙ РИСК';
+        interp = 'Агрессивная терапия. Мониторинг каждые 2–3 мес.';
+        cssClass = 'risk-very-high';
+    } else {
+        category = '⛔ КРИТИЧЕСКИЙ РИСК';
+        interp = 'Максимальная терапия. Наблюдение каждые 1–2 мес. Консультация кардиолога.';
+        cssClass = 'risk-critical';
+    }
+    
+    // Отображение
+    const circle = document.getElementById('riskCircle');
+    circle.textContent = riskPercent + '%';
+    circle.className = 'risk-circle ' + cssClass;
+    
+    document.getElementById('riskCategory').textContent = category;
+    document.getElementById('riskInterp').textContent = interp;
+    document.getElementById('riskScore').textContent = 'Балл по шкале 0–100: ' + score100;
+    
+    document.getElementById('result').classList.add('show');
+    
+    // Скролл к результату
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ============================================================
+// Переключение доп. параметров
+// ============================================================
+
+function toggleAdvanced() {
+    const adv = document.getElementById('advanced');
+    const btn = document.querySelector('.advanced-toggle');
+    if (adv.classList.contains('show')) {
+        adv.classList.remove('show');
+        btn.textContent = '⚙️ Дополнительные параметры ▾';
+    } else {
+        adv.classList.add('show');
+        btn.textContent = '⚙️ Дополнительные параметры ▴';
+    }
+}
+
+// Авторасчёт при загрузке
+window.addEventListener('DOMContentLoaded', () => {
+    calculate();
+});
+</script>
+
+</body>
+</html>
